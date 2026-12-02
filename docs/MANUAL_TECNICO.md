@@ -83,6 +83,9 @@ docker compose logs -f
 
 Los datos persisten en el volumen `valkiria-data`, montado en `/app/data`. Desde el contenedor, un Ollama del anfitrión está en `http://host.docker.internal:11434/v1`.
 
+- **Otro puerto:** si el 8000 está ocupado («port is already allocated»), publica la API en otro con `PORT=8010 docker compose up -d`. El contenedor sigue escuchando en el 8000 por dentro. Usa ese puerto en el túnel y en las comprobaciones.
+- **Forzar Basic auth:** Compose toma las variables de `.env`. Si la credencial OAuth deja de valer (`invalid_client`) y quieres usar la Basic sin editar `.env`, vacía las de OAuth al arrancar: `INVGATE_CLIENT_ID= INVGATE_CLIENT_SECRET= docker compose up -d`.
+
 ### 2.4 Comprobación tras la instalación
 
 ```bash
@@ -228,6 +231,16 @@ cloudflared tunnel --protocol http2 --url http://localhost:8000
 
 **Cuidado con los túneles rápidos:** la URL cambia en cada arranque y Cloudflare la da de baja pasadas unas horas («Tunnel not found»). Cada vez hay que repetir los pasos 1 y 2. Para algo estable, usa un túnel con nombre de Cloudflare o un dominio fijo de ngrok.
 
+El paso 2 también se puede hacer con la CLI de Azure, iniciando sesión en el tenant del bot:
+
+```bash
+az login --tenant <tenant-id> --use-device-code
+az bot update -g <grupo-de-recursos> -n <nombre-del-bot> \
+  --endpoint https://<algo>.trycloudflare.com/api/messages
+```
+
+Si tu configuración de `az` tiene un grupo por defecto de otro tenant, anula ese valor por defecto en la llamada: `AZURE_DEFAULTS_GROUP= az bot update …`.
+
 ### 5.3 App de Teams
 
 Sigue [`infra/README.md`](../infra/README.md): rellena `infra/teams/manifest.json` con el App ID y la URL, añade los iconos, comprímelo y súbelo en **Aplicaciones → Administrar aplicaciones**. Si ya tienes una app publicada, como «Help Desk IA», basta con que use el mismo App ID.
@@ -265,6 +278,27 @@ make api-test                                                   # salud
 curl -H "Authorization: Bearer <admin>" localhost:8000/api/audit/verify   # integridad de la auditoría
 curl -H "Authorization: Bearer <agent>" "localhost:8000/api/metrics?hours=24"
 ```
+
+### 6.4 Preparar una demostración
+
+Lista de comprobación, a repasar el mismo día de la reunión:
+
+1. **InvGate responde.** Lanza `curl -u <usuario>:<token> https://<instancia>/api/v1/helpdesks`, que debe devolver 200. Si devuelve 503, la instancia está en mantenimiento; si devuelve 401, la credencial se borró.
+2. **API arriba.** Ejecuta `docker compose up -d` (o con `PORT=…`, sección 2.3) y comprueba que `/api/health` devuelve `{"status":"ok"}`.
+3. **Túnel y endpoint.** Arranca un túnel nuevo, pon su URL en `PUBLIC_BASE_URL` (después ejecuta `docker compose up -d`) y en el *messaging endpoint* (sección 5.2).
+4. **Teams activo.** El manager escribe «hola» al bot y debe recibir el saludo de bienvenida.
+5. **Ensayo de punta a punta.** Escribe en el chat «Necesito instalar Figma». Debe aparecer el ticket en InvGate, llegar la tarjeta a Teams, registrarse la aprobación con su observación y verse la decisión en el chat.
+
+Para reenviar la tarjeta de una aprobación pendiente, por ejemplo tras un `ConversationNotFound`:
+
+```bash
+docker exec valkiria-invgate-api python -c "
+from backend.runtime import get_runtime
+rt = get_runtime()
+print(rt.notifier.notify(rt.approvals.get('APR-xxxxxxxxxx')))"
+```
+
+Sin `API_KEYS` y con `APP_ENV=development`, el chat no pide clave y el campo **API key** se deja vacío. Ten en cuenta que la URL del túnel es pública: si la demo va a estar abierta un tiempo, define `API_KEYS` (sección 3).
 
 ---
 
@@ -328,6 +362,11 @@ La regla está en el Agente de Políticas y en el clasificador, en `backend/agen
 | `AADSTS700016` al pedir el token del bot | `TEAMS_BOT_APP_ID` no es el App ID (por ejemplo, es el Tenant ID) | Copia el **Microsoft App ID** del Azure Bot |
 | `AADSTS7000215` | Se copió el *Secret ID* en lugar del **Value** | Crea un secreto nuevo y copia su Value |
 | Teams: «No se puede conectar con la aplicación» | Túnel caducado o messaging endpoint con la URL antigua | Arranca el túnel y actualiza el endpoint (sección 5.2) |
+| Teams no entrega mensajes al bot, pero **Test in Web Chat** sí responde | Canal de Teams del Azure Bot en mal estado | En el Azure Bot, ve a **Channels**, borra el canal Microsoft Teams y vuelve a añadirlo |
+| Log: `ConversationNotFound` al enviar la tarjeta | La conversación guardada en `teams_references.json` ya no existe, por ejemplo porque se borró el chat | El manager escribe «hola» al bot y se reenvía la tarjeta (sección 6.4) |
+| InvGate 503 y la web muestra «Maintenance» | La instancia está en mantenimiento. La demo pública lo hace a menudo y sin aviso | Espera y reintenta. El PoC deja el ticket sin crear o la aprobación pendiente, y el bot responde «No se pudo registrar la decisión en el ticket». Para una demo, `TICKETING_PROVIDER=simulated` no depende de InvGate |
+| OAuth `invalid_client` | La credencial OAuth se borró, porque la demo pública se reinicia | Créala de nuevo, o arranca con Basic auth (sección 2.3) |
+| Docker: «port is already allocated» | Otro contenedor o proceso usa el puerto 8000 | Arranca con `PORT=8010` (sección 2.3) |
 | Cloudflare error 1033 o el túnel no registra | Puerto de salida 7844 bloqueado | Usa `--protocol http2` o abre el puerto 7844 |
 | `curl` no resuelve `*.trycloudflare.com` | El DNS local tarda en ver el subdominio nuevo | Espera, o prueba con `--resolve` usando la IP de `dig @1.1.1.1` |
 | `POST /api/messages` devuelve 401 | Petición sin token de Bot Framework | Esperado si no viene de Microsoft. Si viene de Teams, revisa el App ID y el Tenant |

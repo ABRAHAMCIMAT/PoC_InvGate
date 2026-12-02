@@ -1,6 +1,6 @@
 # Evidencias del PoC
 
-Última actualización: 2026-11-18. **10/10 criterios cumplidos.**
+Última actualización: 2026-12-02. **10/10 criterios cumplidos.**
 
 ## Criterios de aceptación
 
@@ -21,8 +21,10 @@
 
 - 188 pruebas en verde, cobertura del 98,5 % (mínimo 90,01 %). `backend/teams/bot.py` al 100 %.
 - Ruff, Mypy, Bandit y pip-audit sin hallazgos.
-- CI y Quality Gate de SonarCloud en verde en cada PR.
+- CI y Quality Gate de SonarCloud en verde en cada PR y en `main` tras fusionar el PR #8 (commit `0879bc1`).
 
 ## Validación en real
 
 Los criterios 2 y 6 se validaron contra la demo pública de InvGate con Basic auth y, para el 6, con el bot de Teams «Help Desk IA». Después se repitieron por OAuth 2.0 (CRUD 11/11 y aprobación desde Teams): [`evidencias/invgate-oauth-2026-11-18.txt`](evidencias/invgate-oauth-2026-11-18.txt). El procedimiento y lo aprendido están en [VALIDACION_REAL.md](VALIDACION_REAL.md).
+
+El 2 de diciembre de 2026, al preparar la demostración con cliente, se repitió el flujo de punta a punta con Docker: ticket #360 creado y aprobado desde Teams, con la observación registrada en InvGate. Salida en [`evidencias/demo-cliente-2026-12-02.txt`](evidencias/demo-cliente-2026-12-02.txt).

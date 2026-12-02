@@ -1,6 +1,6 @@
 # Arquitectura C4
 
-Última actualización: 2026-11-18. Los detalles de instalación y operación están en el [Manual técnico](MANUAL_TECNICO.md).
+Última actualización: 2026-12-02. Los detalles de instalación y operación están en el [Manual técnico](MANUAL_TECNICO.md).
 
 ## Nivel 1 — Contexto
 
@@ -73,3 +73,5 @@ flowchart LR
     API -.->|opcional| LF[Langfuse]
     API --- D[(DATA_DIR<br/>telemetría, auditoría,<br/>aprobaciones, referencias)]
 ```
+
+Con Docker, la API se publica en `127.0.0.1:${PORT:-8000}` y los datos van al volumen `valkiria-data`. El túnel apunta a ese puerto. La demostración del 2 de diciembre de 2026 se hizo así, con `PORT=8010` ([evidencia](evidencias/demo-cliente-2026-12-02.txt)).

@@ -1,0 +1,49 @@
+Preparación de la demostración con cliente: 2 de diciembre de 2026
+=====================================================================
+Código: main en el commit 0879bc1 (incluye los PR #6, #7 y #8).
+Sin secretos: los tokens y las contraseñas no aparecen en este archivo.
+
+Entorno
+-------
+- Docker: contenedor valkiria-invgate-api (imagen valkiria-invgate:local) publicado
+  en 127.0.0.1:8010. El 8000 estaba ocupado por otro contenedor.
+  Arranque: PORT=8010 INVGATE_CLIENT_ID= INVGATE_CLIENT_SECRET= docker compose up -d
+- GET /api/health -> {"status":"ok","service":"valkiria-invgate","version":"0.2.0"}
+- Túnel: cloudflared tunnel --protocol http2 --url http://localhost:8010 (quick tunnel)
+- Messaging endpoint del Azure Bot «helpdesk-ia-valkiria» actualizado con
+  az bot update --endpoint https://<túnel>/api/messages
+- APP_ENV=development, API_KEYS vacío: el chat no pide clave.
+- LLM_PROVIDER=mock, TICKETING_PROVIDER=invgate, NOTIFY_CHANNEL=teams.
+
+InvGate (demo pública webdemo.cloud.invgate.net)
+------------------------------------------------
+- Basic auth (usuario invgateapi): GET /api/v1/helpdesks -> 200
+- OAuth 2.0: invalid_client. La demo se reinició y borró la credencial OAuth.
+- Durante la preparación la instancia entró en mantenimiento: todas las llamadas
+  devolvían 503 y la web mostraba «Maintenance». Volvió a los pocos minutos.
+  Mientras tanto, el PoC registró «No se pudo crear el ticket: InvGate no respondió
+  tras 3 intentos: HTTP 503» y no dio el ticket por creado.
+- El ticket 361 de la prueba anterior ya no existía, por el reinicio de la demo.
+
+Prueba de punta a punta (a través del túnel)
+--------------------------------------------
+POST /api/chat {"message": "Necesito instalar Figma para el equipo de diseño"}
+  ticket_id=360  category=software  priority=media  requires_approval=True
+  approval_id=APR-f8d3040371  article_id=KB-003
+  Aprobación de InvGate reutilizada: id 41 (creada por el flujo de New Software)
+
+Primer envío de la tarjeta a Teams:
+  ErrorResponseException (ConversationNotFound) Conversation not found.
+  Causa: la conversación guardada en teams_references.json ya no existía.
+  Solución: el manager escribió «hola» al bot (respondió el saludo) y se reenvió
+  la tarjeta con rt.notifier.notify(rt.approvals.get("APR-f8d3040371")) -> True
+
+Decisión en Teams (manager carlos.carballo@valtre.com):
+  PoC:     APR-f8d3040371 decision=APPROVED note="Se aprueba"
+  InvGate: GET /incident.approval?request_id=360 -> id 41 status 1 (aprobada)
+           GET /incident.comment?request_id=360 ->
+             1. «Artículo sugerido KB-003: Solicitar instalación de software. …»
+             2. «Se aprueba»
+
+Resultado: chat -> ticket en InvGate -> tarjeta en Teams -> aprobación con observación
+registrada en InvGate. Todo correcto.
