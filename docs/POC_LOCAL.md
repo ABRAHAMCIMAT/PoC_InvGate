@@ -33,7 +33,7 @@ make api-test
 docker compose up --build
 ```
 
-Compose sí lee `.env` para las variables del contenedor.
+Compose sí lee `.env` para las variables del contenedor. Si el puerto 8000 está ocupado, usa `PORT=8010 docker compose up --build`: la API queda en `http://127.0.0.1:8010/`.
 
 ## Poblar el dashboard
 

@@ -16,7 +16,7 @@ La instalación y la configuración están en el [Manual técnico](MANUAL_TECNIC
 
 Abre la dirección que te haya dado el equipo de TI, por ejemplo `http://localhost:8000/`.
 
-Si la instalación usa claves de acceso, escribe la tuya en el campo **Clave para la API**. El navegador la recuerda. Sin una clave válida, el chat responde que no tienes permiso.
+Si la instalación usa claves de acceso, escribe la tuya en el campo **Clave para la API**. El navegador la recuerda. Sin una clave válida, el chat responde que no tienes permiso. En una demostración sin claves configuradas, deja el campo vacío.
 
 ### 1.2 Pedir ayuda
 
@@ -142,6 +142,12 @@ La aprobación sí queda aceptada. El estado del ticket lo mueve el flujo de tra
 
 **¿El PoC guarda lo que escribo?**
 En la telemetría y la auditoría, los correos y teléfonos se ocultan. Tu texto solo se envía a Langfuse, con datos personales ocultos, si el administrador lo activa (`LOG_USER_CONTENT=true`).
+
+**El bot de Teams respondió «No se pudo registrar la decisión en el ticket. Inténtalo de nuevo».**
+InvGate no estaba disponible en ese momento, por ejemplo por mantenimiento. La aprobación sigue pendiente: vuelve a pulsar **Aprobar** o **Rechazar** más tarde.
+
+**No me llega la tarjeta de aprobación a Teams.**
+Escribe «hola» al bot. Si borraste el chat con el bot o es la primera vez, el bot necesita ese mensaje para poder escribirte. Después, pide al equipo de TI que reenvíe la tarjeta.
 
 **El semáforo de un agente está en amarillo con «LLM no disponible». ¿Es un problema?**
 No. El modelo de lenguaje no respondió y el PoC usó su clasificador de respaldo. La solicitud se procesa igual.

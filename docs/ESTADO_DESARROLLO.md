@@ -1,8 +1,8 @@
 # Estado del desarrollo
 
-Última actualización: 2026-11-18
+Última actualización: 2026-12-02
 
-**Resumen:** PoC completo. Los 10 criterios de aceptación se cumplen y los 56 elementos del plan están hechos. InvGate y Teams se validaron con credenciales reales.
+**Resumen:** PoC completo. Los 10 criterios de aceptación se cumplen y los 56 elementos del plan están hechos. InvGate y Teams se validaron con credenciales reales, y el 2 de diciembre se preparó y ensayó una demostración con cliente desde `main` (commit `0879bc1`).
 
 ## Fases
 
@@ -20,19 +20,20 @@
 
 | Control | Resultado |
 |---|---|
-| Pruebas | 188 en verde |
+| Pruebas | 188 en verde, también en el CI de `main` |
 | Cobertura | 98,5 % (mínimo 90,01 %). `teams/bot.py` y `teams/adaptive_card.py` al 100 % |
 | Ruff, Mypy, Bandit, pip-audit | Sin hallazgos |
 | SonarCloud | Quality Gate aprobado, escaneo desde CI con `SONAR_TOKEN` |
 | Dependencias | Locks con hash, solo wheels |
 
-## Validación en real (17 y 18 de noviembre de 2026)
+## Validación en real (17 y 18 de noviembre y 2 de diciembre de 2026)
 
 | Qué | Resultado | Evidencia |
 |---|---|---|
 | CRUD de InvGate con Basic auth | 11/11 contra `webdemo.cloud.invgate.net` | [`evidencias/invgate-crud-2026-11-17.txt`](evidencias/invgate-crud-2026-11-17.txt) |
 | Aprobación desde Teams | Bot «Help Desk IA» en el tenant `valtre.com`: aprobación con observación registrada en InvGate | [`evidencias/teams-aprobacion-2026-11-18.txt`](evidencias/teams-aprobacion-2026-11-18.txt) |
 | InvGate con OAuth 2.0 | CRUD 11/11 y aprobación desde Teams | [`evidencias/invgate-oauth-2026-11-18.txt`](evidencias/invgate-oauth-2026-11-18.txt) |
+| Demostración con cliente (Docker y túnel) | Ticket #360 en InvGate y aprobación con observación desde Teams | [`evidencias/demo-cliente-2026-12-02.txt`](evidencias/demo-cliente-2026-12-02.txt) |
 
 ## Cambios surgidos de la validación en real
 
@@ -42,7 +43,12 @@
 | El token OAuth salía sin permisos (`scopes: []`) y la API daba 403 | El cliente pide los permisos en el parámetro `scope` (`DEFAULT_OAUTH_SCOPES`, configurable con `INVGATE_OAUTH_SCOPES`) |
 | Los botones de tarjetas de versiones anteriores del bot daban error 501 en Teams | El bot las sustituye por «Tarjeta no vigente», sin botones |
 | `PUT /incident` no cambia el estado del ticket | Documentado: el estado lo gestiona el flujo de InvGate |
-| Los túneles rápidos de Cloudflare cambian de URL y caducan | Documentado en el [Manual técnico](MANUAL_TECNICO.md#52-túnel-https-y-messaging-endpoint) |
+| Los túneles rápidos de Cloudflare cambian de URL y caducan | Documentado en el [Manual técnico](MANUAL_TECNICO.md#52-túnel-https-y-messaging-endpoint), incluido cómo actualizar el endpoint con `az bot update` |
+| `docker-compose.yml` no pasaba `INVGATE_OAUTH_SCOPES` al contenedor | Se añadió la variable |
+| La demo pública de InvGate entra en mantenimiento (503) sin aviso | El PoC no da el ticket por creado y deja la aprobación pendiente. Para la demo, lista de comprobación en el [Manual técnico](MANUAL_TECNICO.md#64-preparar-una-demostración) |
+| Teams dejó de entregar mensajes, aunque Web Chat sí funcionaba | Se recreó el canal de Teams del Azure Bot. Documentado en problemas conocidos |
+| `ConversationNotFound` al enviar la tarjeta | El manager vuelve a escribir «hola» y se reenvía la tarjeta. Documentado |
+| El puerto 8000 estaba ocupado en la máquina de la demo | `PORT=8010 docker compose up -d` |
 
 ## Cierre de las observaciones de la revisión del 12 de noviembre
 

@@ -127,6 +127,16 @@ Validado con el bot «Help Desk IA» (tenant `valtre.com`) y la demo pública de
 - Con un túnel *quick* de Cloudflare la URL cambia en cada arranque: hay que actualizar el *messaging endpoint* del Azure Bot y `PUBLIC_BASE_URL`. **Test in Web Chat** del Azure Bot sirve para comprobarlo sin Teams.
 - La demo pública se reinicia: borra credenciales de API y tickets, y reutiliza los números. Si la API pasa a 401, hay que volver a crear la credencial.
 
+### 2.6 Preparación de la demostración con cliente (02-12-2026)
+
+Se repitió el flujo completo con Docker y el túnel. Evidencia: [`evidencias/demo-cliente-2026-12-02.txt`](evidencias/demo-cliente-2026-12-02.txt).
+
+- «Necesito instalar Figma» → ticket #360 en InvGate, con la aprobación 41 del flujo reutilizada. El manager aprueba en Teams con la observación «Se aprueba»: la aprobación queda en status 1 y la nota se guarda como comentario.
+- La demo pública entró en mantenimiento (503) durante la preparación y volvió a los pocos minutos. El PoC no dio el ticket por creado y lo informó en el semáforo.
+- La demo había borrado la credencial OAuth (`invalid_client`), así que se usó Basic auth.
+- El primer envío de la tarjeta dio `ConversationNotFound`, porque la conversación guardada ya no existía. Tras el «hola» del manager, la tarjeta se reenvió sin problemas.
+- El *messaging endpoint* se actualizó con `az bot update`, sin entrar al portal de Azure.
+
 Sin bot, `NOTIFY_CHANNEL=webhook` con `TEAMS_WORKFLOW_URL` publica un aviso en un canal. La decisión se toma entonces con `POST /api/approvals/{id}/decision`.
 
 ## 3. SonarCloud
